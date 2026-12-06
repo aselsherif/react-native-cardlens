@@ -1,0 +1,56 @@
+{
+  "name": "react-native-cardlens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "On-device payment card scanning for React Native and Expo: a camera view you draw your own UI over, reading the card number, expiry and name.",
+  "keywords": [
+    "camera",
+    "card-scanner",
+    "credit-card",
+    "expo",
+    "ocr",
+    "react-native"
+  ],
+  "license": "MIT",
+  "files": [
+    "build",
+    "src",
+    "ios",
+    "android",
+    "!android/build",
+    "models",
+    "expo-module.config.json",
+    "Cardlens.podspec"
+  ],
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "react-native": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "react-native": "./src/index.ts",
+      "default": "./build/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src --max-warnings 0"
+  },
+  "dependencies": {
+    "cardlens-core": "*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "expo": "~58.1.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "typescript": "~6.0.3"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}
