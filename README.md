@@ -499,7 +499,8 @@ the package's own README, generated from this one, links back here instead.
 │       └── demo.gif, demo.mp4    the example app scanning a test card
 └── scripts/
     ├── readme.mjs                generates the package README from this one
-    └── bundle-core.mjs           copies cardlens-core into the package's build
+    ├── bundle-core.mjs           copies cardlens-core into the package's build
+    └── release.mjs               builds, publishes, tags and pushes a release
 ```
 
 ### 🚀 Getting started
@@ -544,6 +545,7 @@ has it, and caches the result.
 | `yarn format:check` | oxfmt, failing on unformatted files                                       |
 | `yarn readme`       | Regenerates the package README from this one                              |
 | `yarn readme:check` | Fails if the package README is out of date                                |
+| `yarn release`      | Builds and publishes to npm, then tags and pushes                         |
 
 ### 🧭 Where a change goes
 
@@ -614,29 +616,33 @@ workspace: the package's build copies core's compiled output into
 `build/core` and points its imports there (`scripts/bundle-core.mjs`), so an
 install from npm needs nothing else.
 
-1. Set the version in `packages/react-native-cardlens/package.json`. The
-   podspec reads it from there; set `version` and `versionName` in
-   `android/build.gradle` to match.
-2. If the root `LICENSE` changed, copy it to `packages/react-native-cardlens/`.
-3. Check the tarball:
+`yarn release` does the whole release (`scripts/release.mjs`):
 
-   ```bash
-   cd packages/react-native-cardlens
-   npm pack --dry-run
-   ```
+```bash
+yarn release patch --dry-run   # try it first: everything except publish, commit and push
+yarn release patch             # 0.2.0 → 0.2.1; or minor, major, or an exact 1.2.3
+```
 
-   `prepack` builds first. The list should hold `build` (with `build/core`
-   and no source maps), `ios`, `android`, `models`, `expo-module.config.json`,
-   `Cardlens.podspec`, `LICENSE`, `README.md` and `package.json`, and no file
-   in `build` should import `cardlens-core`.
+It stops at the first failure, in this order:
 
-4. Publish, then tag the commit. The podspec's source points at `v<version>`:
+1. **Preflight:** on `main` with nothing uncommitted, level with `origin/main`,
+   signed in to npm (`npm login`), and the version and its tag not yet taken.
+   A dry run only warns about these.
+2. **Checks:** format, lint, typecheck, test and the README check.
+3. **Version:** sets it in `package.json` (the podspec reads it from there)
+   and in `android/build.gradle`, where `versionCode` goes up by one, and
+   copies the root `LICENSE` into the package.
+4. **Tarball:** builds the package and checks the file list: the required
+   files are there, no source maps or tests, and nothing in `build` imports
+   `cardlens-core`.
+5. **Publish:** `npm publish`, under `latest`, or `next` for a prerelease such
+   as `1.0.0-beta.0`. npm asks for a one-time password here if your account
+   uses two-factor authentication.
+6. **Record:** commits `Package: <version>`, tags `v<version>` (the podspec's
+   source points at it) and pushes both.
 
-   ```bash
-   npm login
-   npm publish
-   git tag v<version> && git push origin v<version>
-   ```
+A failure before step 5 undoes the version change. If the commit or push
+fails after publishing, the script prints the git commands left to run.
 
 <!-- repo-only:end -->
 
