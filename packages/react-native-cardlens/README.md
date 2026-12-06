@@ -45,8 +45,7 @@ const scanner = useCardScanner({ onScanned: (card) => save(card) });
 
 > 🚧 **Status: pre-release.** The JavaScript side is complete and covered by 101
 > unit tests. On iOS the example app builds and scans real cards on an iPhone;
-> Android hasn't been built yet, and the package isn't on npm. See
-> [Roadmap](https://github.com/aselsherif/react-native-cardlens#-roadmap).
+> Android hasn't been built yet, and the package isn't on npm.
 
 ## 🗂️ Contents
 
@@ -78,8 +77,23 @@ Expo modules installed.
 ## 📦 Installation
 
 ```bash
-npx expo install react-native-cardlens
+npm install react-native-cardlens
 ```
+
+<details>
+<summary>Other package managers</summary>
+
+```bash
+yarn add react-native-cardlens
+pnpm add react-native-cardlens
+bun add react-native-cardlens
+```
+
+</details>
+
+In an Expo project you can use `npx expo install react-native-cardlens`
+instead. It runs your package manager for you and picks the version that
+matches your Expo SDK.
 
 Then rebuild the native app (`npx expo run:ios` or `npx expo run:android`).
 Expo Go can't load the package because it contains native code. In a bare
@@ -299,7 +313,7 @@ colour, a sweeping line, the read card over the camera, and a result screen.
 needs Google's approval for production access, and devices need Google Play
 services. Commercial SDKs need a licence key and a contract.
 
-**What Cardlens does.** `npx expo install react-native-cardlens` and rebuild.
+**What Cardlens does.** `npm install react-native-cardlens` and rebuild.
 No approval, no account, no API key, and no Play services: the text
 recognizer is ML Kit's bundled model, which works offline and on devices
 without Google services. MIT-licensed, and everything runs on the phone.
@@ -379,8 +393,7 @@ function onLines(lines: string[]) {
 ### Where Stripe and Google are ahead
 
 - **Accuracy.** Stripe's scanner has years of production tuning behind it,
-  and Google's model is Google's. Cardlens hasn't been benchmarked yet (see
-  [Roadmap](https://github.com/aselsherif/react-native-cardlens#-roadmap)).
+  and Google's model is Google's. Cardlens hasn't been benchmarked yet.
 - **Maturity.** Both ship in production. Cardlens scans real cards on an
   iPhone and hasn't been built on Android yet.
 - **Scope.** Stripe also offers card image verification for fraud checks.
@@ -390,7 +403,7 @@ function onLines(lines: string[]) {
 ### 🆚 How it compares
 
 This comparison is by feature. Accuracy and speed haven't been benchmarked
-yet (see [Roadmap](https://github.com/aselsherif/react-native-cardlens#-roadmap)).
+yet.
 
 |                           | **react-native-cardlens** | Stripe CardScan | Google Pay card recognition | BlinkCard / Scanbot | RN OCR packages¹ |
 | ------------------------- | ------------------------- | --------------- | --------------------------- | ------------------- | ---------------- |
