@@ -1,7 +1,11 @@
 <!-- Generated from the repository's root README by scripts/readme.mjs. Edit that file, not this one. -->
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo.png" alt="react-native-cardlens" width="600" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo/dark-mode-logo.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo/white-mode-logo.svg" />
+    <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo/white-mode-logo.svg" alt="CardLens" width="520" />
+  </picture>
 </p>
 
 <p align="center">

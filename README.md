@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo.png" alt="react-native-cardlens" width="600" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo/dark-mode-logo.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo/white-mode-logo.svg" />
+    <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo/white-mode-logo.svg" alt="CardLens" width="520" />
+  </picture>
 </p>
 
 <p align="center">
@@ -505,7 +509,9 @@ the package's own README, generated from this one, links back here instead.
 ├── apps/example/                 an Expo app (SDK 58, dev client) that scans a card
 ├── docs/
 │   ├── how-it-works.md           the scanner end to end
-│   └── assets/                   the logo and the demo, loaded by the README from GitHub
+│   └── assets/                   the README's media, loaded from GitHub
+│       ├── logo/                 the logo for light and dark themes, as SVG and PNG
+│       └── demo.gif, demo.mp4    the example app scanning a test card
 └── scripts/readme.mjs            generates the package README from this one
 ```
 
