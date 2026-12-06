@@ -62,6 +62,12 @@ if (bump == null) {
 }
 
 const pkg = JSON.parse(readFileSync(PACKAGE_JSON, 'utf8'));
+
+// `yarn release` runs this with npm_config_registry set to Yarn's mirror
+// (registry.yarnpkg.com), which npm then uses for whoami, view and publish:
+// whoami fails there and a publish would go to the wrong place. Every npm
+// call below inherits the registry the package publishes to instead.
+process.env.npm_config_registry = pkg.publishConfig?.registry ?? 'https://registry.npmjs.org/';
 const current = pkg.version;
 const next = nextVersion(current, bump);
 const tag = `v${next}`;
