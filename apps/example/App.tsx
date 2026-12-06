@@ -1,96 +1,35 @@
-import { useEffect, useState } from 'react';
+// The example: a capture screen and a result screen.
+//
+// Scan → the card is shown over the camera for a moment → the result screen
+// lists what was read → "Scan again" returns to a fresh scan. Two screens
+// only, so plain state picks between them; no navigation library needed.
+
+import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { useCameraPermissions } from 'expo-camera';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { type CardScanPhase, CardlensView, useCardScanner } from 'react-native-cardlens';
+import { StyleSheet, View } from 'react-native';
+import type { ScannedCard } from 'react-native-cardlens';
 
-const PHASE_LABEL: Record<CardScanPhase, string> = {
-  searching: 'Looking for your card',
-  analysing: 'Card found, analysing the details',
-  reading: 'Hold still, reading your card',
-};
+import { ResultScreen } from './src/ResultScreen';
+import { ScanScreen } from './src/ScanScreen';
+import { colors } from './src/theme';
 
-// Scans a card and shows what was read. The library does not ask for camera
-// permission; the app does, here through expo-camera.
 export default function App() {
-  const [permission, requestPermission] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
-  const scanner = useCardScanner();
-
-  useEffect(() => {
-    if (permission?.status === 'undetermined') void requestPermission();
-  }, [permission?.status, requestPermission]);
+  const [card, setCard] = useState<ScannedCard | null>(null);
 
   return (
-    <View style={styles.container}>
-      {permission?.granted ? (
-        <CardlensView style={styles.camera} detectsDigits torch={torch} {...scanner.scannerProps} />
+    // Both screens centre their content, clear of the notch and the home
+    // indicator, so no safe-area insets are needed.
+    <View style={styles.root}>
+      {card == null ? (
+        <ScanScreen onCaptured={setCard} />
       ) : (
-        <View style={styles.camera} />
+        <ResultScreen card={card} onScanAgain={() => setCard(null)} />
       )}
-
-      {scanner.card == null ? (
-        <Text style={styles.label}>
-          {permission?.granted ? PHASE_LABEL[scanner.phase] : 'Camera access is needed'}
-        </Text>
-      ) : (
-        <View style={styles.result}>
-          <Text style={styles.number}>{scanner.card.number}</Text>
-          <Text>{scanner.card.expiry ?? 'No expiry read'}</Text>
-          <Text>{scanner.card.holderName ?? 'No name read'}</Text>
-        </View>
-      )}
-
-      <View style={styles.actions}>
-        <Pressable style={styles.button} onPress={() => setTorch((on) => !on)}>
-          <Text>{torch ? 'Torch off' : 'Torch on'}</Text>
-        </Pressable>
-        {scanner.card != null && (
-          <Pressable style={styles.button} onPress={scanner.reset}>
-            <Text>Scan again</Text>
-          </Pressable>
-        )}
-      </View>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 20,
-    padding: 24,
-  },
-  camera: {
-    width: '100%',
-    aspectRatio: 85.6 / 53.98,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: '#222',
-  },
-  label: {
-    textAlign: 'center',
-  },
-  result: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  number: {
-    fontSize: 20,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  button: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: '#e5e5ea',
-  },
+  root: { flex: 1, backgroundColor: colors.background, paddingVertical: 48 },
 });

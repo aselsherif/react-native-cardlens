@@ -15,6 +15,8 @@
     "test": "turbo run test",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "readme": "node scripts/readme.mjs",
+    "readme:check": "node scripts/readme.mjs --check",
     "example": "yarn workspace cardlens-example start",
     "example:ios": "yarn workspace cardlens-example ios",
     "example:android": "yarn workspace cardlens-example android"

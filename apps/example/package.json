@@ -8,7 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint App.tsx --max-warnings 0"
+    "lint": "oxlint App.tsx src --max-warnings 0"
   },
   "dependencies": {
     "expo": "~58.1.1",

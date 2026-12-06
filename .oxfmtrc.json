@@ -11,6 +11,7 @@
     ".turbo",
     "yarn.lock",
     "apps/*/ios",
-    "apps/*/android"
+    "apps/*/android",
+    "packages/react-native-cardlens/README.md"
   ]
 }
