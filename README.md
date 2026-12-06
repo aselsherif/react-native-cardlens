@@ -624,7 +624,7 @@ install from npm needs nothing else.
    ```bash
    npm login
    npm publish
-   git tag v0.1.0 && git push origin v0.1.0
+   git tag v<version> && git push origin v<version>
    ```
 
 <!-- repo-only:end -->
