@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/logo.png" alt="react-native-cardlens" width="600" />
+  <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/logo.png" alt="react-native-cardlens" width="600" />
 </p>
 
 <p align="center">
@@ -23,11 +23,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/aselsherif/react-native-cardlens/raw/main/docs/demo.mp4">
-    <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/demo.gif" alt="The example app scanning a test card: the brackets turn purple, the card's number, expiry and name appear over the camera, then the result screen lists them" width="280" />
+  <a href="https://github.com/aselsherif/react-native-cardlens/raw/main/docs/assets/demo.mp4">
+    <img src="https://raw.githubusercontent.com/aselsherif/react-native-cardlens/main/docs/assets/demo.gif" alt="The example app scanning a test card: the brackets turn purple, the card's number, expiry and name appear over the camera, then the result screen lists them" width="280" />
   </a>
   <br />
-  <sub>The <a href="https://github.com/aselsherif/react-native-cardlens/tree/main/apps/example">example app</a> on an iPhone 14, scanning a test card shown on a screen. <a href="https://github.com/aselsherif/react-native-cardlens/raw/main/docs/demo.mp4">Watch as MP4</a>.</sub>
+  <sub>The <a href="https://github.com/aselsherif/react-native-cardlens/tree/main/apps/example">example app</a> on an iPhone 14, scanning a test card shown on a screen. <a href="https://github.com/aselsherif/react-native-cardlens/raw/main/docs/assets/demo.mp4">Watch as MP4</a>.</sub>
 </p>
 
 ```tsx
@@ -503,7 +503,9 @@ the package's own README, generated from this one, links back here instead.
 │       ├── models/               ssd_ocr.tflite, shared by both platforms, and its licence
 │       └── Cardlens.podspec
 ├── apps/example/                 an Expo app (SDK 58, dev client) that scans a card
-├── docs/how-it-works.md          the scanner end to end
+├── docs/
+│   ├── how-it-works.md           the scanner end to end
+│   └── assets/                   the logo and the demo, loaded by the README from GitHub
 └── scripts/readme.mjs            generates the package README from this one
 ```
 
