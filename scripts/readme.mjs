@@ -10,6 +10,19 @@
 // on a line of its own). It also has to work on npm, where only the package
 // folder exists, so links to repository files become GitHub links, and links
 // to a heading that was cut point at the root README on GitHub.
+//
+// npm doesn't render Mermaid. A diagram goes between github-only markers,
+// followed by an npm-only HTML comment holding a plain-text version:
+//
+//   <!-- github-only:start -->
+//   ```mermaid … ```
+//   <!-- github-only:end -->
+//   <!-- npm-only
+//   ```text … ```
+//   -->
+//
+// GitHub shows the diagram and hides the comment; npm gets the text. A
+// Mermaid block left anywhere else fails the generator.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +32,10 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const source = `${root}README.md`;
 const target = `${root}packages/react-native-cardlens/README.md`;
 
+const GITHUB_START = '<!-- github-only:start -->';
+const GITHUB_END = '<!-- github-only:end -->';
+const NPM_START = '<!-- npm-only';
+const NPM_END = '-->';
 const START = '<!-- repo-only:start -->';
 const END = '<!-- repo-only:end -->';
 
@@ -48,6 +65,24 @@ function withoutRepoOnly(text) {
     }
   }
   if (inside) throw new Error(`${START} is never closed`);
+  return out.join('\n');
+}
+
+function forNpm(text) {
+  const out = [];
+  let mode = 'both';
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (mode === 'both' && trimmed === GITHUB_START) mode = 'github';
+    else if (mode === 'github' && trimmed === GITHUB_END) mode = 'both';
+    else if (mode === 'both' && trimmed === NPM_START) mode = 'npm';
+    else if (mode === 'npm' && trimmed === NPM_END) mode = 'both';
+    else if (mode !== 'github') out.push(line);
+  }
+  if (mode !== 'both') throw new Error(`A ${mode}-only block is never closed`);
+  if (out.some((line) => line.trim() === '```mermaid')) {
+    throw new Error('A Mermaid block outside github-only markers would show as code on npm');
+  }
   return out.join('\n');
 }
 
@@ -81,7 +116,7 @@ function withAbsoluteLinks(text) {
 
 const readme =
   GENERATED +
-  withAbsoluteLinks(withoutRepoOnly(readFileSync(source, 'utf8'))).replace(/\n{3,}/g, '\n\n');
+  withAbsoluteLinks(forNpm(withoutRepoOnly(readFileSync(source, 'utf8')))).replace(/\n{3,}/g, '\n\n');
 
 if (process.argv.includes('--check')) {
   if (readFileSync(target, 'utf8') !== readme) {

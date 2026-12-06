@@ -25,7 +25,7 @@
   <img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=flat-square" alt="MIT licence" />
   <img src="https://img.shields.io/badge/on--device-no%20network-8B5CF6?style=flat-square&logo=shield&logoColor=white" alt="On device" />
   <img src="https://img.shields.io/badge/tests-101%20passing-22C55E?style=flat-square&logo=vitest&logoColor=white" alt="101 tests passing" />
-  <img src="https://img.shields.io/badge/status-pre--release-F59E0B?style=flat-square" alt="Pre-release" />
+  <a href="https://www.npmjs.com/package/react-native-cardlens"><img src="https://img.shields.io/npm/v/react-native-cardlens?style=flat-square&logo=npm&color=CB3837" alt="npm version" /></a>
 </p>
 
 <p align="center">
@@ -43,9 +43,11 @@ const scanner = useCardScanner({ onScanned: (card) => save(card) });
 // card → { number: '4263558202838315', expiry: '08/29', holderName: 'JANE A DOE' }
 ```
 
-> 🚧 **Status: pre-release.** The JavaScript side is complete and covered by 101
-> unit tests. On iOS the example app builds and scans real cards on an iPhone;
-> Android hasn't been built yet, and the package isn't on npm.
+> 🚧 **Status: early (0.x).** Published on npm as `react-native-cardlens`. The
+> JavaScript side is complete and covered by 101 unit tests. On iOS the example
+> app builds and scans real cards on an iPhone. On Android it builds and runs,
+> but scanning a real card on an Android phone hasn't been confirmed yet. The
+> API may still change before 1.0.
 
 ## 🗂️ Contents
 
@@ -150,86 +152,67 @@ function ScanCard({ onDone }) {
 No single camera frame is trusted. Every frame goes through **two readers**,
 and a value is accepted only once **several frames agree**.
 
-```mermaid
-flowchart LR
-    CAM[Back camera] --> CROP[Crop to the visible view]
-    CROP --> TXT["Text recognizer<br/>Vision on iOS, ML Kit on Android"]
-    CROP --> SSD["Card digit model<br/>SSD-OCR, 1.6 MB"]
-    TXT -->|lines| READ[Read one frame]
-    SSD -->|digit boxes| READ
-    READ -->|"number, expiry, name, groups"| VOTE[Count votes across frames]
-    VOTE -->|enough frames agree| CARD["{ number, expiry, holderName }"]
-
-    subgraph Native ["Native: Swift / Kotlin"]
-      CAM
-      CROP
-      TXT
-      SSD
-    end
-    subgraph Core ["cardlens-core: TypeScript"]
-      READ
-      VOTE
-    end
+```text
+┌─ Native: Swift / Kotlin ─────────────────────────────────────┐
+│                                                              │
+│ Back camera ──▶ Crop to the ──┬──▶ Text recognizer           │
+│                 visible view  │    Vision on iOS,            │
+│                               │    ML Kit on Android         │
+│                               │                              │
+│                               └──▶ Card digit model          │
+│                                    SSD-OCR, 1.6 MB           │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+               │ lines and digit boxes, every frame
+               ▼
+┌─ cardlens-core: TypeScript ──────────────────────────────────┐
+│                                                              │
+│ Read one frame ──▶ number, expiry, name, groups              │
+│                               │                              │
+│                               ▼                              │
+│                    Count votes across frames                 │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+               │ enough frames agree
+               ▼
+     { number, expiry, holderName }
 ```
 
-📷 **1. Capture**
+1. 📷 **Capture.** The back camera runs at 1080p, and each frame is cropped to
+   what the user sees. On Android the view zooms in, so the card is held far
+   enough away for autofocus to lock.
+2. 👓 **Two readers.** The **card digit model**, a small network trained only
+   on card numbers, reads the number, including raised (embossed) digits. The
+   phone's **text recognizer** reads the expiry and the name, and the number
+   as a backup.
+3. 🔍 **Reading one frame.**
+   - **Number:** 13–19 digits that pass the Luhn checksum, after mapping
+     letters OCR mistakes for digits (`O → 0`, `B → 8`).
+   - **Expiry:** `MM/YY`; when a card prints two dates, the later one wins.
+   - **Name:** an upper-case line of 2–4 words with no stop-list word
+     (`VALID`, `VISA`, …).
+   - **Number groups:** each 4-digit group, recorded with its position.
+4. 🗳️ **Agreement across frames.** The number needs 3 matching frames, the
+   expiry and the name 2 each, and each number group 2 at its position. When no
+   frame reads the whole number, the best-voted group at each position is
+   joined, and the result must pass Luhn. The scan stops once the number has
+   settled and either the expiry and name have too, or about two seconds have
+   passed.
 
-- The back camera runs at 1080p, and each frame is cropped to what the user
-  sees.
-- On Android, the view zooms in so the user holds the card far enough away
-  for autofocus to lock.
+One scan, frame by frame:
 
-👓 **2. Two readers**
-
-- The **card digit model** is a small neural network trained only on card
-  numbers. It's the better reader for the number, including raised (embossed)
-  digits.
-- The phone's **text recognizer** reads the expiry and the name. It also
-  reads the number, as a backup.
-
-🔍 **3. Reading one frame**
-
-- **Number:** must be 13–19 digits and pass the Luhn checksum. Letters OCR
-  mistakes for digits are mapped back first (`O → 0`, `B → 8`).
-- **Expiry:** `MM/YY`. When a card prints two dates, the later one wins.
-- **Name:** an upper-case line of 2–4 words that contains no stop-list word
-  (`VALID`, `VISA`, …).
-- **Number groups:** each 4-digit group of the number is also recorded, with
-  its position.
-
-🗳️ **4. Agreement across frames**
-
-| Value             | Votes needed      |
-| ----------------- | ----------------- |
-| Number            | 3 matching frames |
-| Expiry, name      | 2 matching frames |
-| Each number group | 2 at its position |
-
-- When no single frame reads the whole number, the best-voted group at each
-  position is joined. The joined number must pass Luhn.
-- The scan stops once the number has settled and either the expiry and name
-  have too, or about two seconds have passed.
-
-Here is one scan, frame by frame:
-
-```mermaid
-sequenceDiagram
-    participant F as Camera frames
-    participant V as Vote count
-    F->>V: 1. text reads 08/29
-    F->>V: 2. text reads 4263 5582 0283 831 and 08/29
-    Note right of V: expiry settled, groups 1–3 at one vote
-    F->>V: 3. model reads 4263558202838315
-    F->>V: 4. model reads the number, text reads JANE A DOE
-    F->>V: 5. text reads the number (model missed a blurred frame)
-    Note right of V: number settled at three votes
-    F->>V: 6. model reads the number, text reads JANE A DOE
-    Note right of V: name settled, scan done
-```
+| Frame | What was read                                       | Then                                   |
+| ----- | --------------------------------------------------- | -------------------------------------- |
+| 1     | text: `08/29`                                       |                                        |
+| 2     | text: `4263 5582 0283 831` and `08/29`              | expiry settled; groups 1–3 at one vote |
+| 3     | model: `4263558202838315`                           |                                        |
+| 4     | model: the number; text: `JANE A DOE`               |                                        |
+| 5     | text: the number (the model missed a blurred frame) | number settled at three votes          |
+| 6     | model: the number; text: `JANE A DOE`               | name settled, scan done                |
 
 The native code only captures frames and runs the readers. Every decision
-lives in `cardlens-core`, which is plain TypeScript, so both platforms behave
-the same and the logic is unit-tested without a device.
+lives in `cardlens-core`, plain TypeScript bundled into the package, so both
+platforms behave the same and the logic is unit-tested without a device.
 [docs/how-it-works.md](https://github.com/aselsherif/react-native-cardlens/blob/main/docs/how-it-works.md) covers it in full.
 
 ## 💡 Why use it
@@ -249,53 +232,37 @@ the same and the logic is unit-tested without a device.
 
 ## ✨ What makes it stand out
 
-The scanning approach itself isn't new: Stripe's iOS scanner pairs a card
-digit model with the platform's text reader and waits for frames to agree, and
-Cardlens does the same. What's different is where it runs, who controls the
-screen, and what it takes to use it.
-
-|                                        | **Cardlens**                 | Stripe CardScan           | Google Pay card recognition                 |
-| -------------------------------------- | ---------------------------- | ------------------------- | ------------------------------------------- |
-| Platforms                              | ✅ iOS and Android           | iOS only                  | Android only                                |
-| React Native / Expo                    | ✅ One API                   | ❌ Native iOS SDK         | ❌ Native Android intent                    |
-| Where the camera UI lives              | ✅ A view inside your screen | A fixed full-screen sheet | A system sheet                              |
-| What you need first                    | ✅ Nothing                   | Nothing                   | Google Pay production access, Play services |
-| Fields returned                        | Number, expiry, name         | Number, expiry, name      | Number, expiry (no name)                    |
-| Card digit model + text reader + votes | ✅                           | ✅                        | Google's own model                          |
-| Measured accuracy                      | ❌ Not yet                   | Years in production       | Google's                                    |
+The scanning approach isn't new: Stripe's iOS scanner also pairs a card digit
+model with the platform's text reader and waits for frames to agree. What's
+different is where Cardlens runs, who controls the screen, and what it takes
+to use it. The [comparison table](#-comparison-and-trade-offs) has the
+side-by-side.
 
 ### 1. 📱 One API, both platforms
 
-**The gap.** Each of the two big scanners covers one platform. Stripe's card
-scanner is iOS-only (its Android version was removed) and isn't exposed by
-Stripe's React Native SDK. Google's card recognition is Android-only and
-reached through a native intent. A React Native app that wants scanning on
-both platforms ends up wiring two different native scanners, with two
-behaviours to test and explain.
+Stripe's scanner is iOS-only (its Android version was removed) and isn't in
+Stripe's React Native SDK; Google's card recognition is Android-only, through
+a native intent. Using both means two native scanners with two behaviours.
+Cardlens is one `CardlensView` and one `useCardScanner()`, with every decision
+in shared TypeScript, so iOS and Android accept the same cards, need the same
+votes and stop at the same moment. Android gets the full design, not a lesser
+one:
 
-**What Cardlens does.** One `CardlensView` and one `useCardScanner()` on both
-platforms. Every decision about what was read runs in shared TypeScript, so
-iOS and Android accept the same cards, need the same votes and stop at the
-same moment. Android gets the same design as iOS, not a lesser one:
-
-- **The same pair of readers:** the card digit model (on LiteRT) next to ML
+- **The same pair of readers:** the card digit model on LiteRT, next to ML
   Kit's text recognizer.
-- **Close-focus zoom.** Many Android phones can't focus as close as a card
-  held to fill the screen. The view zooms in (up to 3×) so the user holds the
-  card further away, where autofocus locks.
-- **Android 15 ready.** LiteRT 1.4 ships the 16 KB-aligned native libraries
+- **Close-focus zoom:** many Android phones can't focus as close as a card
+  held to fill the screen, so the view zooms in (up to 3×) and the card is
+  held further away, where autofocus locks.
+- **Android 15 ready:** LiteRT 1.4 ships the 16 KB-aligned native libraries
   that Android 15 devices with 16 KB memory pages require.
 
 ### 2. 🎨 Your UI, not a vendor's sheet
 
-**The gap.** Stripe presents its own full-screen scanning sheet, and Google
-shows a system sheet. The app gets the result at the end, but not the screen:
-not the layout, the copy, the language, right-to-left support, the animation,
-or what happens in between.
-
-**What Cardlens does.** It's a view. Put it anywhere, at any size: its bounds
-are the viewfinder, and only text inside them is read. Draw anything over it.
-To drive that UI, `useCardScanner()` reports how the scan is going:
+Stripe and Google each show their own full-screen sheet: you get the result,
+but not the layout, copy, language, right-to-left support, animation or what
+happens in between. Cardlens is a view: put it anywhere, at any size. Its
+bounds are the viewfinder (only text inside them is read), and you draw
+anything over it. `useCardScanner()` reports how the scan is going:
 
 | `phase`     | Means                                    | Example hint                        |
 | ----------- | ---------------------------------------- | ----------------------------------- |
@@ -304,52 +271,38 @@ To drive that UI, `useCardScanner()` reports how the scan is going:
 | `reading`   | A number has been read; collecting votes | "Hold still, reading your card"     |
 
 Then `card` arrives, and the next screen is yours. The
-[example app](https://github.com/aselsherif/react-native-cardlens/blob/main/apps/example) uses these to draw corner brackets that change
-colour, a sweeping line, the read card over the camera, and a result screen.
+[example app](https://github.com/aselsherif/react-native-cardlens/blob/main/apps/example) uses these for corner brackets that change colour,
+a sweeping line, the read card over the camera, and a result screen.
 
 ### 3. 🔓 Nothing to apply for
 
-**The gap.** Google's card recognition is part of the Google Pay API: an app
-needs Google's approval for production access, and devices need Google Play
-services. Commercial SDKs need a licence key and a contract.
-
-**What Cardlens does.** `npm install react-native-cardlens` and rebuild.
-No approval, no account, no API key, and no Play services: the text
-recognizer is ML Kit's bundled model, which works offline and on devices
-without Google services. MIT-licensed, and everything runs on the phone.
+Google's card recognition is part of the Google Pay API: production access
+needs Google's approval, and devices need Play services. Commercial SDKs need a
+licence key and a contract. Cardlens is `npm install` and a rebuild: no
+approval, account, API key or Play services (the text recognizer is ML Kit's
+bundled model, which works offline and without Google services).
 
 ### 4. 🪪 Number, expiry and name
 
-Google's result carries the card number and the expiry date, but not the
-cardholder's name. Cardlens reads all three (as Stripe's does) and returns
-whatever settled: the number always, the expiry and name when they were read.
+Google's result has the number and expiry but not the cardholder's name.
+Cardlens reads all three, as Stripe's does, and returns what settled: the
+number always, the expiry and name when they were read.
 
 ### 5. 🏗️ Built on a proven design
 
-Cardlens doesn't invent a new way to read cards. It follows the design of
-Bouncer's CardScan, later Stripe's scanner (see [Credits](#-credits)):
-
-- **Two readers.** A model trained only on card numbers reads the number,
-  including raised (embossed) digits that general text recognizers misread.
-  The platform's text recognizer reads the expiry and name, and the number
-  too, as a backup when the model misses a frame.
-- **Agreement across frames.** Each frame's read is a vote. A number must
-  pass Luhn before it can vote, and needs 3 agreeing frames; the expiry and
-  name need 2. One misread frame can't fill in a wrong card.
-
-This is what most React Native OCR packages lack: they run only the general
-text recognizer, on single frames.
+It follows Bouncer's CardScan, later Stripe's scanner (see
+[Credits](#-credits)): a card-trained model next to the text recognizer, and
+votes across frames ([How it works](#-how-it-works)). Most React Native OCR
+packages lack both: they run only a general text recognizer, on single frames.
 
 ### 6. 🧱 Numbers built from groups (experimental)
 
-On top of that design, Cardlens adds something we haven't found in other
-open-source scanners, though we haven't confirmed Stripe's lacks it.
-
-A text recognizer rarely reads all 16 embossed digits in one frame; usually a
-different group is clipped or blurred each time. So every 4-4-4-4 number is
-also split into its groups, and each group votes at its position. When no
-single frame has read the whole number, the best-voted group at each position
-is joined:
+An addition we haven't found in other open-source scanners (we haven't
+confirmed Stripe's lacks it). A text recognizer rarely reads all 16 embossed
+digits in one frame; a different group is usually clipped or blurred. So each
+4-4-4-4 number is also split into groups that vote at their position, and when
+no frame has read the whole number, the best-voted group at each position is
+joined:
 
 ```text
             pos 1  pos 2  pos 3  pos 4
@@ -360,62 +313,46 @@ frame 3     4263    —     0283   8315     read "4263 558 02838315"
 joined      4263   5582   0283   8315     ✓ Luhn  ✓ Visa prefix
 ```
 
-No frame read all sixteen digits, and the bad group (`3815`) is outvoted.
-A joined number must pass Luhn **and** match a card scheme's prefix, and it
-still needs 3 votes. Run through the real `cardlens-core` code, these three
-lines, repeated, settle the number by the sixth frame.
-
-**Why "experimental":** how much it speeds up real scans hasn't been measured
-yet, and it only handles 4-4-4-4 numbers. Amex and 19-digit numbers still
-need one frame that reads them whole.
+No frame read all sixteen digits, and the bad group (`3815`) is outvoted. A
+joined number must pass Luhn **and** match a card scheme's prefix, and still
+needs 3 votes; run through the real core, these three lines, repeated, settle
+the number by the sixth frame. It's experimental because the speed-up on real
+scans hasn't been measured, and it only handles 4-4-4-4 numbers: Amex and
+19-digit numbers still need one frame that reads them whole.
 
 ### 7. 🧪 A testable core
 
-All card logic is in `cardlens-core`: plain TypeScript with no React Native,
-no camera and no device, and 101 unit tests that run in Node. Stripe's logic
-is Swift inside its iOS SDK, and Google's is closed. So a misread card can
-become a unit test (the lines a frame read in, the expected card out), and the
-core can sit behind any other text source:
-
-```ts
-import { EMPTY_CARD_SCAN_TALLY, readCardText, settledCardScan, tallyCardScan } from 'cardlens-core';
-
-let tally = EMPTY_CARD_SCAN_TALLY;
-
-function onLines(lines: string[]) {
-  // lines from any OCR: vision-camera-ocr-plus, ML Kit, a server, a test fixture
-  tally = tallyCardScan(tally, readCardText(lines));
-  const card = settledCardScan(tally);
-  if (card) done(card);
-}
-```
+All card logic is plain TypeScript with no React Native, camera or device,
+covered by 101 unit tests that run in Node. Stripe's logic is Swift inside its
+iOS SDK, and Google's is closed. So a misread card can become a unit test: the
+lines a frame read in, the expected card out.
 
 ### Where Stripe and Google are ahead
 
-- **Accuracy.** Stripe's scanner has years of production tuning behind it,
-  and Google's model is Google's. Cardlens hasn't been benchmarked yet.
+- **Accuracy.** Stripe's scanner has years of production tuning, and Google's
+  model is Google's. Cardlens hasn't been benchmarked yet.
 - **Maturity.** Both ship in production. Cardlens scans real cards on an
-  iPhone and hasn't been built on Android yet.
+  iPhone, but hasn't been confirmed on an Android phone yet.
 - **Scope.** Stripe also offers card image verification for fraud checks.
 
 ## 📊 Comparison and trade-offs
 
 ### 🆚 How it compares
 
-This comparison is by feature. Accuracy and speed haven't been benchmarked
-yet.
+By feature; accuracy and speed haven't been benchmarked yet.
 
-|                           | **react-native-cardlens** | Stripe CardScan | Google Pay card recognition | BlinkCard / Scanbot | RN OCR packages¹ |
-| ------------------------- | ------------------------- | --------------- | --------------------------- | ------------------- | ---------------- |
-| iOS                       | ✅                        | ✅              | ❌                          | ✅                  | ✅               |
-| Android                   | ✅                        | ❌ removed      | ✅                          | ✅                  | ✅               |
-| React Native / Expo       | ✅                        | ❌              | ❌                          | ✅                  | ✅               |
-| Card-trained number model | ✅                        | ✅              | ✅                          | ✅                  | ❌               |
-| Expiry and name           | ✅                        | ✅              | ✅                          | ✅                  | You parse them   |
-| Votes across frames       | ✅                        | ✅              | ✅                          | ✅                  | ❌               |
-| Your own UI               | ✅ embeddable view        | ❌ fixed screen | ❌ system sheet             | Limited             | ✅               |
-| Fully on device           | ✅                        | ✅              | ✅                          | ✅                  | ✅               |
-| Cost and access           | Free, MIT                 | Free, MIT       | Needs Google approval       | Paid licence        | Free             |
+|                           | **Cardlens**             | Stripe CardScan      | Google Pay card recognition           | BlinkCard / Scanbot  | RN OCR packages¹ |
+| ------------------------- | ------------------------ | -------------------- | ------------------------------------- | -------------------- | ---------------- |
+| iOS                       | ✅                       | ✅                   | ❌                                    | ✅                   | ✅               |
+| Android                   | ✅                       | ❌ removed           | ✅                                    | ✅                   | ✅               |
+| React Native / Expo       | ✅ one API               | ❌ native iOS SDK    | ❌ native Android intent              | ✅                   | ✅               |
+| Camera UI                 | ✅ a view in your screen | ❌ fixed sheet       | ❌ system sheet                       | Limited              | ✅               |
+| Card-trained number model | ✅                       | ✅                   | ✅ Google's own                       | ✅                   | ❌               |
+| Fields returned           | Number, expiry, name     | Number, expiry, name | Number, expiry (no name)              | Number, expiry, name | You parse them   |
+| Votes across frames       | ✅                       | ✅                   | ✅                                    | ✅                   | ❌               |
+| Fully on device           | ✅                       | ✅                   | ✅                                    | ✅                   | ✅               |
+| Cost and access           | Free, MIT                | Free, MIT            | Google Pay approval and Play services | Paid licence         | Free             |
+| Measured accuracy         | ❌ not yet               | Years in production  | Google's                              | —                    | —                |
 
 ¹ For example `@react-native-ml-kit/text-recognition`,
 `react-native-vision-camera-ocr-plus` and `expo-text-extractor`. These read
