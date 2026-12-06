@@ -1,6 +1,6 @@
-# How Cardlens works
+# How CardLens works
 
-How Cardlens turns a camera pointed at a payment card into a card number, an
+How CardLens turns a camera pointed at a payment card into a card number, an
 expiry and a cardholder name, entirely on the device.
 
 > The [README](../README.md) has its status and checklist.

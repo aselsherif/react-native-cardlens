@@ -44,7 +44,7 @@ const scanner = useCardScanner({ onScanned: (card) => save(card) });
 // card → { number: '4263558202838315', expiry: '08/29', holderName: 'JANE A DOE' }
 ```
 
-> 🧪 **Experimental.** Cardlens is published on npm, but it isn't ready for
+> 🧪 **Experimental.** CardLens is published on npm, but it isn't ready for
 > production yet: its accuracy hasn't been measured, it hasn't been confirmed
 > on an Android phone, and the API may change between 0.x versions. Try it,
 > report what you find, and test it on your own cards before you ship it.
@@ -239,7 +239,7 @@ platforms behave the same and the logic is unit-tested without a device.
 
 The scanning approach isn't new: Stripe's iOS scanner also pairs a card digit
 model with the platform's text reader and waits for frames to agree. What's
-different is where Cardlens runs, who controls the screen, and what it takes
+different is where CardLens runs, who controls the screen, and what it takes
 to use it. The [comparison table](#-comparison-and-trade-offs) has the
 side-by-side.
 
@@ -248,7 +248,7 @@ side-by-side.
 Stripe's scanner is iOS-only (its Android version was removed) and isn't in
 Stripe's React Native SDK; Google's card recognition is Android-only, through
 a native intent. Using both means two native scanners with two behaviours.
-Cardlens is one `CardlensView` and one `useCardScanner()`, with every decision
+CardLens is one `CardlensView` and one `useCardScanner()`, with every decision
 in shared TypeScript, so iOS and Android accept the same cards, need the same
 votes and stop at the same moment. Android gets the full design, not a lesser
 one:
@@ -265,7 +265,7 @@ one:
 
 Stripe and Google each show their own full-screen sheet: you get the result,
 but not the layout, copy, language, right-to-left support, animation or what
-happens in between. Cardlens is a view: put it anywhere, at any size. Its
+happens in between. CardLens is a view: put it anywhere, at any size. Its
 bounds are the viewfinder (only text inside them is read), and you draw
 anything over it. `useCardScanner()` reports how the scan is going:
 
@@ -283,14 +283,14 @@ a sweeping line, the read card over the camera, and a result screen.
 
 Google's card recognition is part of the Google Pay API: production access
 needs Google's approval, and devices need Play services. Commercial SDKs need a
-licence key and a contract. Cardlens is `npm install` and a rebuild: no
+licence key and a contract. CardLens is `npm install` and a rebuild: no
 approval, account, API key or Play services (the text recognizer is ML Kit's
 bundled model, which works offline and without Google services).
 
 ### 4. 🪪 Number, expiry and name
 
 Google's result has the number and expiry but not the cardholder's name.
-Cardlens reads all three, as Stripe's does, and returns what settled: the
+CardLens reads all three, as Stripe's does, and returns what settled: the
 number always, the expiry and name when they were read.
 
 ### 5. 🏗️ Built on a proven design
@@ -335,8 +335,8 @@ lines a frame read in, the expected card out.
 ### Where Stripe and Google are ahead
 
 - **Accuracy.** Stripe's scanner has years of production tuning, and Google's
-  model is Google's. Cardlens hasn't been benchmarked yet.
-- **Maturity.** Both ship in production. Cardlens scans real cards on an
+  model is Google's. CardLens hasn't been benchmarked yet.
+- **Maturity.** Both ship in production. CardLens scans real cards on an
   iPhone, but hasn't been confirmed on an Android phone yet.
 - **Scope.** Stripe also offers card image verification for fraud checks.
 
@@ -346,7 +346,7 @@ lines a frame read in, the expected card out.
 
 By feature; accuracy and speed haven't been benchmarked yet.
 
-|                           | **Cardlens**             | Stripe CardScan      | Google Pay card recognition           | BlinkCard / Scanbot  | RN OCR packages¹ |
+|                           | **CardLens**             | Stripe CardScan      | Google Pay card recognition           | BlinkCard / Scanbot  | RN OCR packages¹ |
 | ------------------------- | ------------------------ | -------------------- | ------------------------------------- | -------------------- | ---------------- |
 | iOS                       | ✅                       | ✅                   | ❌                                    | ✅                   | ✅               |
 | Android                   | ✅                       | ❌ removed           | ✅                                    | ✅                   | ✅               |
