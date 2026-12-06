@@ -4,13 +4,13 @@ plugins {
 }
 
 group = 'expo.modules.cardlens'
-version = '0.0.0'
+version = '0.1.0'
 
 android {
   namespace "expo.modules.cardlens"
   defaultConfig {
     versionCode 1
-    versionName "0.0.0"
+    versionName "0.1.0"
   }
   lintOptions {
     abortOnError false

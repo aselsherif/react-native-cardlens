@@ -525,7 +525,9 @@ the package's own README, generated from this one, links back here instead.
 │   └── assets/                   the README's media, loaded from GitHub
 │       ├── logo/                 the logo for light and dark themes, as SVG and PNG
 │       └── demo.gif, demo.mp4    the example app scanning a test card
-└── scripts/readme.mjs            generates the package README from this one
+└── scripts/
+    ├── readme.mjs                generates the package README from this one
+    └── bundle-core.mjs           copies cardlens-core into the package's build
 ```
 
 ### 🚀 Getting started
@@ -549,21 +551,27 @@ The example needs a development build, because Expo Go can't load native
 code. A change to Swift, Kotlin, the podspec or `build.gradle` needs a
 rebuild; a change to TypeScript only needs Metro to reload.
 
+The example's Metro config runs `react-native-cardlens` from its `src/`, so
+a change there reloads like a change to the app. `cardlens-core` comes from
+its `dist/`, so run `yarn build` after changing it. To run the example the
+way an app that installed the package from npm does, from `build/`, start
+Metro with `CARDLENS_FROM_BUILD=1 yarn example`.
+
 ### ⌨️ Commands
 
 Run from the repository root. Turborepo runs each task in every workspace that
 has it, and caches the result.
 
-| Command             | What it does                                       |
-| ------------------- | -------------------------------------------------- |
-| `yarn build`        | Builds `cardlens-core` and `react-native-cardlens` |
-| `yarn typecheck`    | `tsc` in every workspace                           |
-| `yarn lint`         | oxlint, with no warnings allowed                   |
-| `yarn test`         | vitest in `cardlens-core`                          |
-| `yarn format`       | oxfmt, writing changes                             |
-| `yarn format:check` | oxfmt, failing on unformatted files                |
-| `yarn readme`       | Regenerates the package README from this one       |
-| `yarn readme:check` | Fails if the package README is out of date         |
+| Command             | What it does                                                              |
+| ------------------- | ------------------------------------------------------------------------- |
+| `yarn build`        | Builds `cardlens-core`, then `react-native-cardlens` with core bundled in |
+| `yarn typecheck`    | `tsc` in every workspace                                                  |
+| `yarn lint`         | oxlint, with no warnings allowed                                          |
+| `yarn test`         | vitest in `cardlens-core`                                                 |
+| `yarn format`       | oxfmt, writing changes                                                    |
+| `yarn format:check` | oxfmt, failing on unformatted files                                       |
+| `yarn readme`       | Regenerates the package README from this one                              |
+| `yarn readme:check` | Fails if the package README is out of date                                |
 
 ### 🧭 Where a change goes
 
@@ -620,18 +628,34 @@ yarn format:check && yarn lint && yarn typecheck && yarn test && yarn readme:che
 
 ### 🚢 Releasing
 
-Nothing has been published yet. Before the first release:
+Only `react-native-cardlens` is published. `cardlens-core` stays a private
+workspace: the package's build copies core's compiled output into
+`build/core` and points its imports there (`scripts/bundle-core.mjs`), so an
+install from npm needs nothing else.
 
-1. `react-native-cardlens` depends on `cardlens-core`, which is marked
-   private. Publish `cardlens-core` too, or bundle it into the package's build.
-2. Remove `"private": true`, set the version, and set the copyright holder in
-   `LICENSE` and the repository URL in `Cardlens.podspec` (it still says
-   `OWNER`).
-3. Run `yarn build`, then `npm pack --dry-run` in
-   `packages/react-native-cardlens` and check the file list: `build`, `src`,
-   `ios`, `android`, `models`, `expo-module.config.json`, `Cardlens.podspec`
-   and the README.
-4. `npm publish` from `packages/react-native-cardlens`.
+1. Set the version in `packages/react-native-cardlens/package.json`. The
+   podspec reads it from there; set `version` and `versionName` in
+   `android/build.gradle` to match.
+2. If the root `LICENSE` changed, copy it to `packages/react-native-cardlens/`.
+3. Check the tarball:
+
+   ```bash
+   cd packages/react-native-cardlens
+   npm pack --dry-run
+   ```
+
+   `prepack` builds first. The list should hold `build` (with `build/core`
+   and no source maps), `ios`, `android`, `models`, `expo-module.config.json`,
+   `Cardlens.podspec`, `LICENSE`, `README.md` and `package.json`, and no file
+   in `build` should import `cardlens-core`.
+
+4. Publish, then tag the commit. The podspec's source points at `v<version>`:
+
+   ```bash
+   npm login
+   npm publish
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
 
 <!-- repo-only:end -->
 
