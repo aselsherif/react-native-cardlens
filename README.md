@@ -23,6 +23,7 @@
   <img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=flat-square" alt="MIT licence" />
   <img src="https://img.shields.io/badge/on--device-no%20network-8B5CF6?style=flat-square&logo=shield&logoColor=white" alt="On device" />
   <img src="https://img.shields.io/badge/tests-101%20passing-22C55E?style=flat-square&logo=vitest&logoColor=white" alt="101 tests passing" />
+  <img src="https://img.shields.io/badge/status-experimental-F59E0B?style=flat-square" alt="Experimental" />
   <a href="https://www.npmjs.com/package/react-native-cardlens"><img src="https://img.shields.io/npm/v/react-native-cardlens?style=flat-square&logo=npm&color=CB3837" alt="npm version" /></a>
 </p>
 
@@ -41,11 +42,15 @@ const scanner = useCardScanner({ onScanned: (card) => save(card) });
 // card → { number: '4263558202838315', expiry: '08/29', holderName: 'JANE A DOE' }
 ```
 
-> 🚧 **Status: early (0.x).** Published on npm as `react-native-cardlens`. The
-> JavaScript side is complete and covered by 101 unit tests. On iOS the example
-> app builds and scans real cards on an iPhone. On Android it builds and runs,
-> but scanning a real card on an Android phone hasn't been confirmed yet. The
-> API may still change before 1.0.
+> 🧪 **Experimental.** Cardlens is published on npm, but it isn't ready for
+> production yet: its accuracy hasn't been measured, it hasn't been confirmed
+> on an Android phone, and the API may change between 0.x versions. Try it,
+> report what you find, and test it on your own cards before you ship it.
+>
+> The JavaScript side is complete and covered by 101 unit tests. On iOS the
+> example app builds and scans real cards on an iPhone. On Android it builds
+> and runs, but scanning a real card on an Android phone hasn't been confirmed
+> yet.
 
 ## 🗂️ Contents
 
@@ -486,6 +491,7 @@ the package's own README, generated from this one, links back here instead.
 │       ├── models/               ssd_ocr.tflite, shared by both platforms, and its licence
 │       └── Cardlens.podspec
 ├── apps/example/                 an Expo app (SDK 58, dev client) that scans a card
+├── .husky/pre-commit            the checks every commit runs
 ├── docs/
 │   ├── how-it-works.md           the scanner end to end
 │   └── assets/                   the README's media, loaded from GitHub
@@ -588,6 +594,11 @@ when you forget.
 ```bash
 yarn format:check && yarn lint && yarn typecheck && yarn test && yarn readme:check
 ```
+
+A [Husky](https://typicode.github.io/husky/) pre-commit hook
+(`.husky/pre-commit`) runs these same checks on every commit. `yarn install`
+sets it up. Turborepo caches typecheck and test, so a commit re-runs only what
+changed. `git commit --no-verify` skips it once.
 
 - Keep a pull request to one change, and say in its description what it fixes
   and how you checked it.

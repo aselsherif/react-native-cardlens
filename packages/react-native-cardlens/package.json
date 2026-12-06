@@ -1,7 +1,7 @@
 {
   "name": "react-native-cardlens",
   "version": "0.2.0",
-  "description": "On-device payment card scanning for React Native and Expo: a camera view you draw your own UI over, reading the card number, expiry and name.",
+  "description": "Experimental: on-device payment card scanning for React Native and Expo: a camera view you draw your own UI over, reading the card number, expiry and name.",
   "keywords": [
     "camera",
     "card-scanner",

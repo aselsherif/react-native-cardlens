@@ -116,7 +116,10 @@ function withAbsoluteLinks(text) {
 
 const readme =
   GENERATED +
-  withAbsoluteLinks(forNpm(withoutRepoOnly(readFileSync(source, 'utf8')))).replace(/\n{3,}/g, '\n\n');
+  withAbsoluteLinks(forNpm(withoutRepoOnly(readFileSync(source, 'utf8')))).replace(
+    /\n{3,}/g,
+    '\n\n',
+  );
 
 if (process.argv.includes('--check')) {
   if (readFileSync(target, 'utf8') !== readme) {
