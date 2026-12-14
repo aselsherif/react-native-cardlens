@@ -24,7 +24,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=flat-square" alt="MIT licence" />
   <img src="https://img.shields.io/badge/on--device-no%20network-8B5CF6?style=flat-square&logo=shield&logoColor=white" alt="On device" />
-  <img src="https://img.shields.io/badge/tests-101%20passing-22C55E?style=flat-square&logo=vitest&logoColor=white" alt="101 tests passing" />
+  <img src="https://img.shields.io/badge/tests-128%20passing-22C55E?style=flat-square&logo=vitest&logoColor=white" alt="128 tests passing" />
   <img src="https://img.shields.io/badge/status-experimental-F59E0B?style=flat-square" alt="Experimental" />
   <a href="https://www.npmjs.com/package/react-native-cardlens"><img src="https://img.shields.io/npm/v/react-native-cardlens?style=flat-square&logo=npm&color=CB3837" alt="npm version" /></a>
 </p>
@@ -49,7 +49,7 @@ const scanner = useCardScanner({ onScanned: (card) => save(card) });
 > on an Android phone, and the API may change between 0.x versions. Try it,
 > report what you find, and test it on your own cards before you ship it.
 >
-> The JavaScript side is complete and covered by 101 unit tests. On iOS the
+> The JavaScript side is complete and covered by 128 unit tests. On iOS the
 > example app builds and scans real cards on an iPhone. On Android it builds
 > and runs, but scanning a real card on an Android phone hasn't been confirmed
 > yet.
@@ -59,6 +59,7 @@ const scanner = useCardScanner({ onScanned: (card) => save(card) });
 - 💳 [What it is](#-what-it-is)
 - 📦 [Installation](#-installation)
 - 🚀 [Usage](#-usage)
+- 🍎 [Plain iOS apps (CardlensKit)](#-plain-ios-apps-cardlenskit)
 - ⚙️ [How it works](#-how-it-works)
 - 💡 [Why use it](#-why-use-it)
 - ✨ [What makes it stand out](#-what-makes-it-stand-out)
@@ -79,7 +80,9 @@ A card scanner in two parts:
 
 It's an [Expo module](https://docs.expo.dev/modules/overview/). It works in
 Expo apps with a development build, and in bare React Native apps that have
-Expo modules installed.
+Expo modules installed. An iOS app without React Native can use the same
+camera and card rules as a Swift library: see
+[Plain iOS apps](#-plain-ios-apps-cardlenskit).
 
 ## 📦 Installation
 
@@ -151,6 +154,85 @@ function ScanCard({ onDone }) {
 - `phase` drives your hint text. To scan another card, call
   `scanner.reset()`.
 - Scanning needs a physical device: the iOS simulator has no camera.
+
+## 🍎 Plain iOS apps (CardlensKit)
+
+The iOS camera and the card rules are also a Swift library, **CardlensKit**,
+for an iOS app with no React Native in it. It's the same code the package
+runs on iOS: the camera is the same Swift file, and the card rules are a Swift
+port of the TypeScript, held to the same answers by the same test cases.
+
+It needs iOS 15 or later. It reads with Apple's text recognizer alone: the
+card digit model (`detectsDigits`) isn't in CardlensKit yet, so an embossed
+card can take longer to read than in a React Native app with it on.
+
+**Swift Package Manager.** In Xcode, choose File → Add Package Dependencies
+and enter `https://github.com/aselsherif/react-native-cardlens`, or in
+`Package.swift`:
+
+```swift
+.package(url: "https://github.com/aselsherif/react-native-cardlens.git", from: "0.4.0"),
+
+// in your target's dependencies:
+.product(name: "CardlensKit", package: "react-native-cardlens"),
+```
+
+A prerelease such as `0.4.0-beta.0` needs `exact: "0.4.0-beta.0"`: `from:`
+skips prereleases.
+
+**CocoaPods.**
+
+```ruby
+pod 'CardlensKit', '~> 0.4'
+```
+
+Like the package, it doesn't ask for camera permission. Add
+`NSCameraUsageDescription` to your `Info.plist`, and get access with
+`AVCaptureDevice.requestAccess(for: .video)` before you show the camera.
+
+```swift
+import CardlensKit
+import UIKit
+
+final class ScanCardViewController: UIViewController {
+  var onScanned: ((ScannedCard) -> Void)?
+
+  private let camera = CardlensCameraView(frame: .zero)
+  private let scanner = CardScanner()
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    camera.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(camera)
+    NSLayoutConstraint.activate([
+      camera.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+      camera.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+      camera.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+      camera.heightAnchor.constraint(equalTo: camera.widthAnchor, multiplier: 1 / 1.586),
+    ])
+
+    camera.onFrameRead = { [weak self] frame in
+      guard let self, let card = self.scanner.read(frame) else { return }
+      self.camera.isActive = false
+      self.onScanned?(card) // card.number "4263 5582 0283 8315", card.expiry "08/29"
+    }
+  }
+}
+```
+
+- As in React Native, the camera reads only what's inside its own bounds, so
+  its frame is your viewfinder.
+- `scanner.phase` is `.searching`, `.analysing` or `.reading`, for your
+  hint. To scan another card, call `scanner.reset()` and set
+  `camera.isActive = true`.
+- `CardScanner.capturedHold` (1 second) is how long the package's example
+  shows the read card before using it, if you want the same pause.
+
+| Type                 | What it gives you                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `CardlensCameraView` | A `UIView`. `onFrameRead` (on the main queue), `isActive`, `isTorchOn`. It stops the camera on its own while it's out of a window. |
+| `CardScanner`        | `read(_ frame:) -> ScannedCard?`, `phase`, `card`, `reset()`, and `CardScanner.capturedHold`. Use it from one queue.               |
+| `ScannedCard`        | `number`, grouped in fours; `expiry` as `MM/YY`; `holderName`. The last two are `nil` when they weren't read.                      |
 
 ## ⚙️ How it works
 
@@ -328,7 +410,7 @@ scans hasn't been measured, and it only handles 4-4-4-4 numbers: Amex and
 ### 7. 🧪 A testable core
 
 All card logic is plain TypeScript with no React Native, camera or device,
-covered by 101 unit tests that run in Node. Stripe's logic is Swift inside its
+covered by 128 unit tests that run in Node. Stripe's logic is Swift inside its
 iOS SDK, and Google's is closed. So a misread card can become a unit test: the
 lines a frame read in, the expected card out.
 
