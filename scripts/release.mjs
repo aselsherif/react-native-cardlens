@@ -2,10 +2,9 @@
 // and pushes the release.
 //
 // The pushed tag is also the release of CardlensKit, the same version's Swift
-// library for plain iOS apps: Swift Package Manager installs it from the tag,
-// and so does CocoaPods (`pod 'CardlensKit', :git => …, :tag => …`). Nothing
-// is published to CocoaPods trunk: it became read-only on 2 December 2026
-// and takes no new pods.
+// library for plain iOS apps: Swift Package Manager installs it from the tag.
+// Nothing is published to CocoaPods trunk: it became read-only on 2 December
+// 2026 and takes no new pods.
 //
 //   yarn release patch            0.2.0 → 0.2.1
 //   yarn release minor            0.2.0 → 0.3.0
@@ -153,7 +152,7 @@ try {
 
 console.log(`\n✅ Released ${pkg.name}@${next} and ${KIT} ${next}`);
 console.log(`   npm:         https://www.npmjs.com/package/${pkg.name}/v/${next}`);
-console.log(`   ${KIT}: ${REPO}, tag ${tag} (Swift Package Manager, or CocoaPods from git)\n`);
+console.log(`   ${KIT}: ${REPO}, tag ${tag} (Swift Package Manager)\n`);
 
 // --- Steps ------------------------------------------------------------------
 
