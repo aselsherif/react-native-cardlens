@@ -1,5 +1,7 @@
-// Builds react-native-cardlens and publishes it to npm, then commits, tags
-// and pushes the release.
+// Builds react-native-cardlens and publishes it to npm, commits, tags and
+// pushes the release, then publishes CardlensKit (the same version's Swift
+// library, for plain iOS apps) to CocoaPods. Swift Package Manager needs no
+// publishing: it installs from the pushed tag.
 //
 //   yarn release patch            0.2.0 → 0.2.1
 //   yarn release minor            0.2.0 → 0.3.0
@@ -12,21 +14,27 @@
 // In order, stopping at the first failure:
 //
 //   1. Preflight: on main, nothing uncommitted, level with origin/main,
-//      signed in to npm, the version not yet on npm, the tag not yet taken.
-//   2. The checks every commit runs (format, lint, typecheck, test, README).
+//      signed in to npm and to CocoaPods trunk, the version on neither yet,
+//      the tag not yet taken.
+//   2. The checks every commit runs (format, lint, typecheck, test, README),
+//      and CardlensKit's Swift tests on an iOS simulator.
 //   3. The version goes into package.json (the podspec reads it from there)
 //      and android/build.gradle (version, versionName, and versionCode + 1).
 //      The package LICENSE is refreshed from the root one.
 //   4. `npm pack --dry-run` builds the package (prepack) and lists the
 //      tarball; the release stops if a required file is missing, a source
 //      map or test slipped in, or a built file still imports cardlens-core.
-//   5. `npm publish`. npm asks for a one-time password here if your account
+//   5. `pod lib lint` on CardlensKit.podspec, so a podspec CocoaPods would
+//      refuse stops the release before anything is published.
+//   6. `npm publish`. npm asks for a one-time password here if your account
 //      has two-factor authentication.
-//   6. Commit "Package: <version>", tag v<version>, push both.
+//   7. Commit "Package: <version>", tag v<version>, push both.
+//   8. `pod trunk push CardlensKit.podspec`. Last, because trunk checks the
+//      podspec against the pushed tag.
 //
-// If anything fails before the publish, the version bump is undone, so the
-// tree is as it was. If the commit or push fails after a successful publish,
-// the script says which commands are left to run by hand.
+// If anything fails before the npm publish, the version bump is undone, so
+// the tree is as it was. If a step fails after it, the script says which
+// commands are left to run by hand.
 
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -38,6 +46,8 @@ const PACKAGE_DIR = join(ROOT, 'packages', 'react-native-cardlens');
 const PACKAGE_JSON = join(PACKAGE_DIR, 'package.json');
 const BUILD_GRADLE = join(PACKAGE_DIR, 'android', 'build.gradle');
 const PACKAGE_LICENSE = join(PACKAGE_DIR, 'LICENSE');
+const KIT_POD = 'CardlensKit';
+const KIT_PODSPEC = `${KIT_POD}.podspec`;
 const BRANCH = 'main';
 
 const REQUIRED_FILES = [
@@ -68,6 +78,9 @@ const pkg = JSON.parse(readFileSync(PACKAGE_JSON, 'utf8'));
 // whoami fails there and a publish would go to the wrong place. Every npm
 // call below inherits the registry the package publishes to instead.
 process.env.npm_config_registry = pkg.publishConfig?.registry ?? 'https://registry.npmjs.org/';
+// CocoaPods warns on every call, and can fail, outside a UTF-8 locale.
+process.env.LANG = 'en_US.UTF-8';
+process.env.LC_ALL = 'en_US.UTF-8';
 const current = pkg.version;
 const next = nextVersion(current, bump);
 const tag = `v${next}`;
@@ -84,6 +97,7 @@ run('yarn', ['lint']);
 run('yarn', ['typecheck']);
 run('yarn', ['test']);
 run('yarn', ['readme:check']);
+runSwiftTests();
 
 step(`Version ${next}`);
 const originals = new Map([PACKAGE_JSON, BUILD_GRADLE, PACKAGE_LICENSE].map((f) => [f, read(f)]));
@@ -94,6 +108,9 @@ try {
 
   step('Build and check the tarball');
   checkTarball();
+
+  step(`Lint ${KIT_PODSPEC}`);
+  run('pod', ['lib', 'lint', KIT_PODSPEC]);
 
   if (dryRun) {
     step('Dry run: stopping before publish');
@@ -117,6 +134,7 @@ const leftover = [
   `git commit -m "Package: ${next}"`,
   `git tag ${tag}`,
   `git push origin ${BRANCH} ${tag}`,
+  `pod trunk push ${KIT_PODSPEC}`,
 ];
 try {
   run('git', ['add', ...commitFiles]);
@@ -130,8 +148,20 @@ try {
   );
 }
 
-console.log(`\n✅ Released ${pkg.name}@${next}`);
-console.log(`   https://www.npmjs.com/package/${pkg.name}/v/${next}\n`);
+step(`Publish ${KIT_POD} to CocoaPods`);
+try {
+  run('pod', ['trunk', 'push', KIT_PODSPEC]);
+} catch (error) {
+  fail(
+    `${error.message}\n${pkg.name}@${next} is published and ${tag} is pushed, ` +
+      `but ${KIT_POD} ${next} is not on CocoaPods.\nFix the problem, then run:\n  pod trunk push ${KIT_PODSPEC}`,
+  );
+}
+
+console.log(`\n✅ Released ${pkg.name}@${next} and ${KIT_POD} ${next}`);
+console.log(`   npm:       https://www.npmjs.com/package/${pkg.name}/v/${next}`);
+console.log(`   CocoaPods: https://cocoapods.org/pods/${KIT_POD}`);
+console.log(`   SwiftPM:   https://github.com/aselsherif/react-native-cardlens, from ${tag}\n`);
 
 // --- Steps ------------------------------------------------------------------
 
@@ -162,6 +192,38 @@ function preflight() {
 
   const published = JSON.parse(output('npm', ['view', pkg.name, 'versions', '--json']) || '[]');
   if ([published].flat().includes(next)) fail(`${pkg.name}@${next} is already on npm.`);
+
+  try {
+    output('pod', ['trunk', 'me']);
+  } catch {
+    problem('Not signed in to CocoaPods trunk. Run `pod trunk register <email> "<name>"` first.');
+  }
+
+  // `pod trunk info` fails with "No pod found" until the first release
+  // registers the pod; that is not a problem.
+  let podInfo = '';
+  try {
+    podInfo = output('pod', ['trunk', 'info', KIT_POD]);
+  } catch {}
+  if (podInfo.split('\n').some((line) => line.trim().startsWith(`- ${next} (`))) {
+    fail(`${KIT_POD} ${next} is already on CocoaPods.`);
+  }
+}
+
+function runSwiftTests() {
+  step('Swift tests');
+  // CardlensKit uses UIKit, so its tests run on an iOS simulator, not with
+  // `swift test` on the Mac. Any available iPhone will do; xcodebuild boots
+  // it if it is off.
+  const { devices } = JSON.parse(
+    output('xcrun', ['simctl', 'list', 'devices', 'available', 'iPhone', '--json']),
+  );
+  const iPhone = Object.entries(devices)
+    .filter(([runtime]) => runtime.includes('iOS'))
+    .flatMap(([, list]) => list)
+    .at(-1);
+  if (iPhone == null) fail('No iPhone simulator is available for the Swift tests.');
+  run('xcodebuild', ['test', '-scheme', KIT_POD, '-destination', `id=${iPhone.udid}`, '-quiet']);
 }
 
 function setVersion(version) {

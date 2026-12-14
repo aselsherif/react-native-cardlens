@@ -545,7 +545,7 @@ has it, and caches the result.
 | `yarn format:check` | oxfmt, failing on unformatted files                                       |
 | `yarn readme`       | Regenerates the package README from this one                              |
 | `yarn readme:check` | Fails if the package README is out of date                                |
-| `yarn release`      | Builds and publishes to npm, then tags and pushes                         |
+| `yarn release`      | Publishes to npm, tags and pushes, then CardlensKit to CocoaPods          |
 
 ### 🧭 Where a change goes
 
@@ -626,23 +626,30 @@ yarn release patch             # 0.2.0 → 0.2.1; or minor, major, or an exact 1
 It stops at the first failure, in this order:
 
 1. **Preflight:** on `main` with nothing uncommitted, level with `origin/main`,
-   signed in to npm (`npm login`), and the version and its tag not yet taken.
-   A dry run only warns about these.
-2. **Checks:** format, lint, typecheck, test and the README check.
+   signed in to npm (`npm login`) and to CocoaPods trunk
+   (`pod trunk register <email> "<name>"`, once per machine), and the
+   version and its tag not yet taken on npm, CocoaPods or git. A dry run
+   only warns about these.
+2. **Checks:** format, lint, typecheck, test and the README check, then
+   CardlensKit's Swift tests on an iOS simulator.
 3. **Version:** sets it in `package.json` (the podspec reads it from there)
    and in `android/build.gradle`, where `versionCode` goes up by one, and
    copies the root `LICENSE` into the package.
 4. **Tarball:** builds the package and checks the file list: the required
    files are there, no source maps or tests, and nothing in `build` imports
    `cardlens-core`.
-5. **Publish:** `npm publish`, under `latest`, or `next` for a prerelease such
+5. **Podspec:** `pod lib lint CardlensKit.podspec`, so a podspec CocoaPods
+   would refuse stops the release before anything is published.
+6. **Publish:** `npm publish`, under `latest`, or `next` for a prerelease such
    as `1.0.0-beta.0`. npm asks for a one-time password here if your account
    uses two-factor authentication.
-6. **Record:** commits `Package: <version>`, tags `v<version>` (the podspec's
-   source points at it) and pushes both.
+7. **Record:** commits `Package: <version>`, tags `v<version>` and pushes
+   both. Both podspecs' source and Swift Package Manager point at that tag.
+8. **CocoaPods:** `pod trunk push CardlensKit.podspec`. It comes last because
+   trunk checks the podspec against the pushed tag.
 
-A failure before step 5 undoes the version change. If the commit or push
-fails after publishing, the script prints the git commands left to run.
+A failure before step 6 undoes the version change. If a step fails after
+publishing, the script prints the commands left to run.
 
 <!-- repo-only:end -->
 
