@@ -7,6 +7,9 @@ require 'json'
 # At the repository root, beside Package.swift, so both read the sources from
 # the same place. Versioned with the npm package, and released from the same
 # tag (v<version>).
+#
+# Not on the CocoaPods trunk, which became read-only on 2 December 2026: an
+# app installs it from the tag, with `pod 'CardlensKit', :git => …, :tag => …`.
 
 package = JSON.parse(File.read(File.join(__dir__, 'packages', 'react-native-cardlens', 'package.json')))
 
