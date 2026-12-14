@@ -177,20 +177,8 @@ and enter `https://github.com/aselsherif/react-native-cardlens`, or in
 .product(name: "CardlensKit", package: "react-native-cardlens"),
 ```
 
-A prerelease such as `0.4.0-beta.0` needs `exact: "0.4.0-beta.0"`: `from:`
-skips prereleases.
-
-**CocoaPods.** CardlensKit isn't on the CocoaPods trunk, which stopped
-taking new pods on 2 December 2026. Install it from the repository's tag in
-your `Podfile` instead:
-
-```ruby
-pod 'CardlensKit', :git => 'https://github.com/aselsherif/react-native-cardlens.git', :tag => 'v0.4.0'
-```
-
-A podspec can't depend on a pod from git, so a library that ships through
-CocoaPods can't list CardlensKit as a dependency: the app's `Podfile` adds
-this line itself.
+CardlensKit installs with Swift Package Manager only: it isn't on the
+CocoaPods trunk, which stopped taking new pods on 2 December 2026.
 
 Like the package, it doesn't ask for camera permission. Add
 `NSCameraUsageDescription` to your `Info.plist`, and get access with
