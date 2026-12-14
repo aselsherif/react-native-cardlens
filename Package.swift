@@ -22,5 +22,15 @@ let package = Package(
       name: "CardlensKit",
       path: "packages/react-native-cardlens/ios/CardlensKit"
     ),
+    // Outside ios/ on purpose: Cardlens.podspec builds every Swift file under
+    // ios/ into React Native apps, and XCTest would break their builds. The
+    // cases are cardlens-core's (packages/core/fixtures), shared with its
+    // TypeScript tests. Run with xcodebuild on an iOS simulator: the kit uses
+    // UIKit, so `swift test` on the Mac cannot build it.
+    .testTarget(
+      name: "CardlensKitTests",
+      dependencies: ["CardlensKit"],
+      path: "Tests/CardlensKitTests"
+    ),
   ]
 )
